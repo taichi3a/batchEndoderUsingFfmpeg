@@ -58,26 +58,31 @@ OUTPUT_FILE=$OUTPUT_DIR\"$FILENAME.mp4\"
 # H.264の場合0を指定すると、コーデック側でCPU*1.5の並列処理を行うらしい。
 THREAD=''
 
+# QSV フルハードウェア経路（-i の前に置くこと）
+HWACCEL='-hwaccel qsv -hwaccel_output_format qsv'
+
 OPTION=${THREAD}
+
+# ストリームマッピング（映像と音声のみを明示的に選択し rtmd 等を除外）
+MAP='-map 0:v:0 -map 0:a:0'
 
 # 動画コーデック設定
 V_CODEC='-codec:v h264_qsv'
 
-# 動画ビットレート
-#V_BITRATE='-b:v 8192000'
-V_BITRATE='-b:v 12M'
+# 動画品質設定（ICQ）
+V_QUALITY='-preset veryslow -global_quality 20'
 
-# Bフレーム
-B_FRAME='-bf 2' #youtubeは2を推奨
+# Bフレーム（QSV デフォルトを使用）
+B_FRAME=''
 
-# ピクセルフォーマット
-P_FMT='-pix_fmt yuv420p'
+# ピクセルフォーマット（QSV サーフェスのままエンコーダへ渡すため空）
+P_FMT=''
 
 # 音声設定
-A_CODEC='-acodec aac -strict experimental -b:a 384k -r:a 48000'
+A_CODEC='-codec:a aac -b:a 320k'
 
 # メタデータを明示的に先頭へすることで、再生を早める
-MOV_FLG='-movflags faststart'
+MOV_FLG='-movflags +faststart'
 
 #エンコード後のサイズ設定
 SIZE=''             #オリジナルサイズのまま
@@ -85,14 +90,14 @@ SIZE=''             #オリジナルサイズのまま
 #フィルター設定
 #FILTER='-vf eq=brightness=0.15'       # 明るさ調整(明るくする)
 #FILTER='-vf eq=brightness=-0.1'       # 明るさ調整(暗くする)
-FILTER=''          #何もなければこれ
+FILTER='-vf vpp_qsv=w=2560:h=1440'
 
-OUT_OPTION="${FILTER} ${V_CODEC} ${V_BITRATE} ${B_FRAME} ${BITRATE} ${P_FMT} ${A_CODEC} ${SIZE} ${MOV_FLG}"
+OUT_OPTION="${FILTER} ${V_CODEC} ${V_QUALITY} ${B_FRAME} ${P_FMT} ${A_CODEC} ${SIZE} ${MOV_FLG}"
 #---------------------------
 # 動画変換コマンド作成
 #---------------------------
 # 映像変換のみ
-COMMAND="${FFMPEG} ${OPTION} -i \"${INPUT_FILE}\" ${OUT_OPTION} ${OUTPUT_FILE}"
+COMMAND="${FFMPEG} ${OPTION} ${HWACCEL} -i \"${INPUT_FILE}\" ${MAP} ${OUT_OPTION} ${OUTPUT_FILE}"
 
 # 映像に画像をのせる
 #COMMAND="${FFMPEG} \
